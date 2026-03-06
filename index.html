@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Busca CEP por Endereço - Encontre o CEP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        label i {
+            color: #ff6b6b;
+            margin-right: 5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.1);
+        }
+
+        input[type="text"]:read-only {
+            background-color: #f8f9fa;
+            cursor: not-allowed;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #ff6b6b;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+
+        button:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        button.secondary:hover {
+            background: #5a6268;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid #e0e0e0;
+            margin-top: 20px;
+        }
+
+        .result-title {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-title i {
+            color: #ff6b6b;
+        }
+
+        .cep-result {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            border-radius: 10px;
+            color: white;
+        }
+
+        .cep-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .cep-value {
+            font-size: 3em;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .address-summary {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .address-summary-item {
+            display: flex;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #e0e0e0;
+        }
+
+        .address-summary-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .summary-label {
+            font-weight: 600;
+            color: #555;
+            width: 100px;
+            min-width: 100px;
+        }
+
+        .summary-value {
+            color: #333;
+            flex: 1;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ff6b6b;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background-color: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+            border: 1px solid #fcc;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .info-note {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 15px;
+            text-align: center;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 15px;
+        }
+
+        .info-note i {
+            color: #ff6b6b;
+        }
+
+        .multiple-results {
+            margin-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            padding-top: 20px;
+        }
+
+        .multiple-results h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .results-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+        }
+
+        .result-item {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-item:hover {
+            background: #fff0f0;
+        }
+
+        .result-item.selected {
+            background: #ffe0e0;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .result-item-cep {
+            font-weight: 700;
+            color: #ff6b6b;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 5px;
+        }
+
+        .result-item-address {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+            
+            .cep-value {
+                font-size: 2.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📍 Busca CEP por Endereço</h1>
+        <p class="subtitle">Preencha os dados do endereço para encontrar o CEP</p>
+        
+        <div class="search-form">
+            <div class="form-row">
+                <div class="input-group">
+                    <label for="uf"><i>🗺️</i> Estado (UF)</label>
+                    <select id="uf">
+                        <option value="">Selecione o estado</option>
+                        <option value="AC">Acre (AC)</option>
+                        <option value="AL">Alagoas (AL)</option>
+                        <option value="AP">Amapá (AP)</option>
+                        <option value="AM">Amazonas (AM)</option>
+                        <option value="BA">Bahia (BA)</option>
+                        <option value="CE">Ceará (CE)</option>
+                        <option value="DF">Distrito Federal (DF)</option>
+                        <option value="ES">Espírito Santo (ES)</option>
+                        <option value="GO">Goiás (GO)</option>
+                        <option value="MA">Maranhão (MA)</option>
+                        <option value="MT">Mato Grosso (MT)</option>
+                        <option value="MS">Mato Grosso do Sul (MS)</option>
+                        <option value="MG">Minas Gerais (MG)</option>
+                        <option value="PA">Pará (PA)</option>
+                        <option value="PB">Paraíba (PB)</option>
+                        <option value="PR">Paraná (PR)</option>
+                        <option value="PE">Pernambuco (PE)</option>
+                        <option value="PI">Piauí (PI)</option>
+                        <option value="RJ">Rio de Janeiro (RJ)</option>
+                        <option value="RN">Rio Grande do Norte (RN)</option>
+                        <option value="RS">Rio Grande do Sul (RS)</option>
+                        <option value="RO">Rondônia (RO)</option>
+                        <option value="RR">Roraima (RR)</option>
+                        <option value="SC">Santa Catarina (SC)</option>
+                        <option value="SP">São Paulo (SP)</option>
+                        <option value="SE">Sergipe (SE)</option>
+                        <option value="TO">Tocantins (TO)</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label for="cidade"><i>🏙️</i> Cidade</label>
+                    <input type="text" id="cidade" placeholder="Digite a cidade">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="input-group">
+                    <label for="logradouro"><i>🏠</i> Logradouro (Rua/Avenida)</label>
+                    <input type="text" id="logradouro" placeholder="Digite o nome da rua/avenida">
+                </div>
+                
+                <div class="input-group">
+                    <label for="bairro"><i>📍</i> Bairro (opcional)</label>
+                    <input type="text" id="bairro" placeholder="Digite o bairro">
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button onclick="buscarCEPporEndereco()">Buscar CEP</button>
+                <button class="secondary" onclick="limparFormulario()">Limpar</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">Buscando endereços...</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="result-box" id="resultado">
+            <div class="result-title">
+                <i>📋</i>
+                Resultado da Busca
+            </div>
+            
+            <div class="cep-result" id="cepResult" style="display: none;">
+                <div class="cep-label">CEP Encontrado</div>
+                <div class="cep-value" id="cepEncontrado">-</div>
+            </div>
+            
+            <div class="address-summary" id="addressSummary" style="display: none;">
+                <div class="address-summary-item">
+                    <span class="summary-label">Logradouro:</span>
+                    <span class="summary-value" id="summaryLogradouro">-</span>
+                </div>
+                <div class="address-summary-item">
+                    <span class="summary-label">Bairro:</span>
+                    <span class="summary-value" id="summaryBairro">-</span>
+                </div>
+                <div class="address-summary-item">
+                    <span class="summary-label">Cidade:</span>
+                    <span class="summary-value" id="summaryCidade">-</span>
+                </div>
+                <div class="address-summary-item">
+                    <span class="summary-label">Estado:</span>
+                    <span class="summary-value" id="summaryEstado">-</span>
+                </div>
+            </div>
+
+            <div class="multiple-results" id="multipleResults" style="display: none;">
+                <h3>📌 Múltiplos endereços encontrados</h3>
+                <div class="results-list" id="resultsList"></div>
+            </div>
+        </div>
+
+        <div class="info-note">
+            <i>ℹ️</i> Preencha pelo menos o estado, cidade e logradouro para buscar
+        </div>
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const ufSelect = document.getElementById('uf');
+        const cidadeInput = document.getElementById('cidade');
+        const logradouroInput = document.getElementById('logradouro');
+        const bairroInput = document.getElementById('bairro');
+        const loadingElement = document.getElementById('loading');
+        const errorElement = document.getElementById('errorMessage');
+        
+        // Elementos de resultado
+        const cepResult = document.getElementById('cepResult');
+        const addressSummary = document.getElementById('addressSummary');
+        const multipleResults = document.getElementById('multipleResults');
+        const cepEncontrado = document.getElementById('cepEncontrado');
+        const summaryLogradouro = document.getElementById('summaryLogradouro');
+        const summaryBairro = document.getElementById('summaryBairro');
+        const summaryCidade = document.getElementById('summaryCidade');
+        const summaryEstado = document.getElementById('summaryEstado');
+        const resultsList = document.getElementById('resultsList');
+
+        // Cache para resultados
+        let ultimosResultados = [];
+
+        // Busca quando pressionar Enter em qualquer campo
+        [ufSelect, cidadeInput, logradouroInput, bairroInput].forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    buscarCEPporEndereco();
+                }
+            });
+        });
+
+        async function buscarCEPporEndereco() {
+            // Limpa resultados anteriores
+            limparResultados();
+            errorElement.classList.remove('active');
+            
+            // Obtém valores dos campos
+            const uf = ufSelect.value;
+            const cidade = cidadeInput.value.trim();
+            const logradouro = logradouroInput.value.trim();
+            const bairro = bairroInput.value.trim();
+
+            // Validação
+            if (!uf) {
+                mostrarErro('Selecione o estado (UF)');
+                return;
+            }
+            
+            if (!cidade) {
+                mostrarErro('Digite o nome da cidade');
+                return;
+            }
+            
+            if (!logradouro) {
+                mostrarErro('Digite o logradouro (rua/avenida)');
+                return;
+            }
+
+            // Mostra loading
+            loadingElement.classList.add('active');
+            
+            try {
+                // Constrói a URL da API
+                let url = `https://viacep.com.br/ws/${uf}/${encodeURIComponent(cidade)}/${encodeURIComponent(logradouro)}/json/`;
+                
+                // Faz a requisição
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                // Esconde loading
+                loadingElement.classList.remove('active');
+                
+                // Verifica se é um array (múltiplos resultados) ou objeto (erro)
+                if (Array.isArray(data)) {
+                    if (data.length === 0) {
+                        mostrarErro('Nenhum endereço encontrado com esses dados.');
+                    } else {
+                        ultimosResultados = data;
+                        
+                        if (data.length === 1) {
+                            // Apenas um resultado encontrado
+                            mostrarResultadoUnico(data[0]);
+                        } else {
+                            // Múltiplos resultados
+                            mostrarMultiplosResultados(data);
+                        }
+                    }
+                } else if (data.erro) {
+                    mostrarErro('Erro na busca. Verifique os dados informados.');
+                } else {
+                    // Resultado único
+                    ultimosResultados = [data];
+                    mostrarResultadoUnico(data);
+                }
+                
+            } catch (error) {
+                loadingElement.classList.remove('active');
+                mostrarErro('Erro ao buscar o CEP. Verifique sua conexão e tente novamente.');
+                console.error('Erro:', error);
+            }
+        }
+
+        function mostrarResultadoUnico(endereco) {
+            // Mostra o CEP encontrado
+            cepResult.style.display = 'block';
+            cepEncontrado.textContent = formatarCep(endereco.cep);
+            
+            // Mostra o resumo do endereço
+            addressSummary.style.display = 'block';
+            summaryLogradouro.textContent = endereco.logradouro || 'Não informado';
+            summaryBairro.textContent = endereco.bairro || 'Não informado';
+            summaryCidade.textContent = endereco.localidade || cidadeInput.value;
+            summaryEstado.textContent = endereco.uf || ufSelect.value;
+            
+            // Esconde a lista de múltiplos resultados
+            multipleResults.style.display = 'none';
+        }
+
+        function mostrarMultiplosResultados(resultados) {
+            // Limpa a lista anterior
+            resultsList.innerHTML = '';
+            
+            // Adiciona cada resultado à lista
+            resultados.forEach((endereco, index) => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                if (index === 0) item.classList.add('selected');
+                
+                item.innerHTML = `
+                    <div class="result-item-cep">${formatarCep(endereco.cep)}</div>
+                    <div class="result-item-address">
+                        ${endereco.logradouro || ''}, ${endereco.bairro ? endereco.bairro + ' - ' : ''}${endereco.localidade || ''}/${endereco.uf || ''}
+                    </div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    // Remove seleção anterior
+                    document.querySelectorAll('.result-item').forEach(el => {
+                        el.classList.remove('selected');
+                    });
+                    
+                    // Adiciona seleção ao item clicado
+                    item.classList.add('selected');
+                    
+                    // Mostra o CEP selecionado
+                    cepResult.style.display = 'block';
+                    cepEncontrado.textContent = formatarCep(endereco.cep);
+                    
+                    // Atualiza o resumo
+                    addressSummary.style.display = 'block';
+                    summaryLogradouro.textContent = endereco.logradouro || 'Não informado';
+                    summaryBairro.textContent = endereco.bairro || 'Não informado';
+                    summaryCidade.textContent = endereco.localidade || cidadeInput.value;
+                    summaryEstado.textContent = endereco.uf || ufSelect.value;
+                });
+                
+                resultsList.appendChild(item);
+            });
+            
+            // Mostra a lista de múltiplos resultados
+            multipleResults.style.display = 'block';
+            cepResult.style.display = 'block';
+            addressSummary.style.display = 'block';
+            
+            // Seleciona o primeiro resultado automaticamente
+            cepEncontrado.textContent = formatarCep(resultados[0].cep);
+            summaryLogradouro.textContent = resultados[0].logradouro || 'Não informado';
+            summaryBairro.textContent = resultados[0].bairro || 'Não informado';
+            summaryCidade.textContent = resultados[0].localidade || cidadeInput.value;
+            summaryEstado.textContent = resultados[0].uf || ufSelect.value;
+        }
+
+        function limparResultados() {
+            cepResult.style.display = 'none';
+            addressSummary.style.display = 'none';
+            multipleResults.style.display = 'none';
+            cepEncontrado.textContent = '-';
+            summaryLogradouro.textContent = '-';
+            summaryBairro.textContent = '-';
+            summaryCidade.textContent = '-';
+            summaryEstado.textContent = '-';
+            resultsList.innerHTML = '';
+            ultimosResultados = [];
+        }
+
+        function limparFormulario() {
+            ufSelect.value = '';
+            cidadeInput.value = '';
+            logradouroInput.value = '';
+            bairroInput.value = '';
+            limparResultados();
+            errorElement.classList.remove('active');
+        }
+
+        function formatarCep(cep) {
+            if (!cep) return '-';
+            cep = cep.replace(/\D/g, '');
+            return cep.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+        }
+
+        function mostrarErro(mensagem) {
+            errorElement.textContent = mensagem;
+            errorElement.classList.add('active');
+            
+            setTimeout(() => {
+                errorElement.classList.remove('active');
+            }, 5000);
+        }
+
+        // Validação em tempo real (opcional)
+        cidadeInput.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^a-zA-Záéíóúâêîôûãõç\s]/g, '');
+        });
+
+        logradouroInput.addEventListener('input', function(e) {
+            if (this.value.length > 100) {
+                this.value = this.value.slice(0, 100);
+            }
+        });
+    </script>
+</body>
+</html>
